@@ -22,7 +22,8 @@ Apps: `accounts` (auth, users), `warehouse` (locations, pallets, shuttle, operat
 
 ## Authentication & authorization
 
-- Django session authentication; `GET /api/auth/csrf/` sets CSRF cookie
+- Django session authentication; `GET /api/auth/csrf/` sets CSRF cookie and returns **`csrfToken` in JSON** so a SPA on another origin can send `X-CSRFToken` without reading the API cookie from `document.cookie`
+- Token is refreshed in the client after login/logout (Django may rotate CSRF with the session)
 - Custom `User.role`: ADMIN | AUDITOR | TECHNICIAN
 - DRF permission classes: `IsAdmin`, `IsAdminOrAuditor`, `IsAdminOrTechnician`
 - Frontend `RoleGuard` mirrors routes; API remains source of truth
