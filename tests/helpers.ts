@@ -1,4 +1,7 @@
-import { Page } from "@playwright/test";
+import { expect, Page } from "@playwright/test";
+
+/** Matches disposable Playwright pallet numbers only (not manual audit data). */
+const TEST_PALLET_PATTERN = /^(load-|dup-|unload-|occ-|PLT-)/;
 
 const EVAL_KEYS = {
   admin: ["EVAL_ADMIN_USERNAME", "EVAL_ADMIN_PASSWORD"] as const,
@@ -46,4 +49,77 @@ export function apiBaseUrl(): string {
     );
   }
   return url.trim().replace(/\/$/, "");
+}
+
+/** First enabled free destination in the Load Pallet form (skips placeholder). */
+export async function firstFreeDestinationValue(page: Page): Promise<string> {
+  const select = page.locator('select[name="destination_location"]');
+  await expect(select).toBeVisible();
+  let dest = "";
+  await expect
+    .poll(
+      async () => {
+        dest = await select.evaluate((el) => {
+          const sel = el as HTMLSelectElement;
+          for (const o of sel.options) {
+            if (!o.disabled && o.value && /^[A-E][1-5]$/.test(o.value)) {
+              return o.value;
+            }
+          }
+          return "";
+        });
+        return dest;
+      },
+      { message: "No free warehouse location for test", timeout: 15_000 }
+    )
+    .toMatch(/^[A-E][1-5]$/);
+  return dest;
+}
+
+/** Unload active pallets created by Playwright prefixes to free test slots. */
+export async function releasePriorTestPallets(page: Page): Promise<number> {
+  const apiBase = apiBaseUrl();
+  const patternSource = TEST_PALLET_PATTERN.source;
+  return page.evaluate(
+    async ({ base, patternSource: pat }) => {
+      const pattern = new RegExp(pat);
+      const csrfRes = await fetch(`${base}/api/auth/csrf/`, { credentials: "include" });
+      const csrfJson = (await csrfRes.json()) as { csrfToken?: string };
+      const token = csrfJson.csrfToken ?? "";
+      const mapRes = await fetch(`${base}/api/warehouse/map/`, {
+        credentials: "include",
+        headers: { "X-CSRFToken": token },
+      });
+      const map = (await mapRes.json()) as {
+        locations: Array<{
+          pallet_id: number | null;
+          pallet_summary?: { pallet_number: string } | null;
+        }>;
+      };
+      const ids: number[] = [];
+      for (const loc of map.locations ?? []) {
+        const pn = loc.pallet_summary?.pallet_number;
+        if (loc.pallet_id && pn && pattern.test(pn)) {
+          ids.push(loc.pallet_id);
+        }
+      }
+      for (const id of ids) {
+        const r = await fetch(`${base}/api/pallets/unload/`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": token,
+          },
+          body: JSON.stringify({ pallet_id: id }),
+        });
+        if (!r.ok) {
+          const body = await r.text();
+          throw new Error(`unload pallet ${id} failed: ${r.status} ${body.slice(0, 120)}`);
+        }
+      }
+      return ids.length;
+    },
+    { base: apiBase, patternSource }
+  );
 }

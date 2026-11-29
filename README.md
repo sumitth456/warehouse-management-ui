@@ -26,7 +26,9 @@ Related API: **warehouse-management-api**
 ### Windows
 
 ```powershell
+cd C:\WMS\warehouse-management-ui
 npm install
+npx playwright install chromium
 copy .env.example .env
 ```
 
@@ -91,7 +93,9 @@ Prerequisites:
 npm test
 ```
 
-Verified on 2026-11-29 (local): **13 passed**, **0 failed**, **0 skipped**, exit code **0**, ~11s. Full JSON report: `playwright-report/results.json` (respects `PLAYWRIGHT_JSON_OUTPUT_FILE`).
+Verified on 2026-11-29 (local, after test fixes): **13 passed**, **0 failed**, **0 skipped**, exit code **0**, ~11s. Full JSON report: `playwright-report/results.json` (respects `PLAYWRIGHT_JSON_OUTPUT_FILE`).
+
+Load/unload E2E tests unload prior pallets matching `load-`, `dup-`, `unload-`, `occ-`, and `PLT-` prefixes before each test so a full warehouse from older runs does not block new loads.
 
 - Chromium: project-local via `PLAYWRIGHT_BROWSERS_PATH=0`
 - Does **not** start a competing web server (`webServer` unset)
@@ -117,5 +121,5 @@ After UI deploy, set API `CORS_ALLOWED_ORIGINS` and trusted CSRF origins to the 
 
 - Synthetic `OccupancySnapshot` history (see DESIGN.md).
 - Cross-origin hosting needs `COOKIE_SAMESITE=None`, `Secure` cookies, correct CORS, and CSRF token in the CSRF endpoint JSON response.
-- Playwright may need a fresh SQLite DB (`migrate` + `seed_demo`) if the warehouse is heavily loaded from prior test runs.
+- If E2E still cannot find a free slot, inspect non-test pallets occupying storage (manual data is not auto-unloaded).
 - Hosted demo uptime depends on Railway/Cloudflare free-tier limits (state in submission form).

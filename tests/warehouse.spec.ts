@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, sidebarLink } from "./helpers";
+import { firstFreeDestinationValue, loginAs, releasePriorTestPallets, sidebarLink } from "./helpers";
 
 test.describe("Warehouse map", () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, "admin");
+    await releasePriorTestPallets(page);
   });
 
   test("warehouse map visibility", async ({ page }) => {
@@ -20,10 +21,16 @@ test.describe("Warehouse map", () => {
     await page.getByLabel("Barcode").fill(`BC-${suffix}`);
     await page.getByLabel("Product name").fill("Test Widget");
     await page.getByLabel("Quantity").fill("10");
-    await page.getByLabel("Destination").selectOption({ index: 1 });
+    const dest = await firstFreeDestinationValue(page);
+    await page.getByLabel("Destination").selectOption(dest);
     await page.getByRole("button", { name: "Load pallet" }).click();
-    await expect(page.getByText(/Loaded PLT-/)).toBeVisible();
+    await expect(page.getByText(new RegExp(`Loaded PLT-${suffix}`))).toBeVisible();
     await sidebarLink(page, "Warehouse Map").click();
-    await expect(page.getByText(/Occupied/).first()).toBeVisible();
+    const destCell = page.getByRole("button", {
+      name: new RegExp(`^Location ${dest} `),
+    });
+    await expect(destCell).toHaveAttribute("aria-label", `Location ${dest} Occupied`, {
+      timeout: 15_000,
+    });
   });
 });

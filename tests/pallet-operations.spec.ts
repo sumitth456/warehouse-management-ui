@@ -1,9 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { apiBaseUrl, loginAs, sidebarLink } from "./helpers";
+import {
+  apiBaseUrl,
+  firstFreeDestinationValue,
+  loginAs,
+  releasePriorTestPallets,
+  sidebarLink,
+} from "./helpers";
 
 test.describe("Pallet operations", () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, "technician");
+    await releasePriorTestPallets(page);
   });
 
   test("successful pallet loading", async ({ page }) => {
@@ -13,7 +20,8 @@ test.describe("Pallet operations", () => {
     await page.getByLabel("Barcode").fill(`BAR-${id}`);
     await page.getByLabel("Product name").fill("Bolts");
     await page.getByLabel("Quantity").fill("25");
-    await page.getByLabel("Destination").selectOption({ index: 1 });
+    const dest = await firstFreeDestinationValue(page);
+    await page.getByLabel("Destination").selectOption(dest);
     await page.getByRole("button", { name: "Load pallet" }).click();
     await expect(page.getByText(new RegExp(`Loaded ${id}`))).toBeVisible();
   });
@@ -21,19 +29,21 @@ test.describe("Pallet operations", () => {
   test("duplicate pallet validation", async ({ page }) => {
     const id = `dup-${Date.now()}`;
     await sidebarLink(page, "Load Pallet").click();
+    const destFirst = await firstFreeDestinationValue(page);
     await page.getByLabel("Pallet number").fill(id);
     await page.getByLabel("Barcode").fill(`BAR-${id}`);
     await page.getByLabel("Product name").fill("Item");
     await page.getByLabel("Quantity").fill("1");
-    await page.getByLabel("Destination").selectOption({ index: 1 });
+    await page.getByLabel("Destination").selectOption(destFirst);
     await page.getByRole("button", { name: "Load pallet" }).click();
-    await expect(page.getByText(/Loaded/)).toBeVisible();
+    await expect(page.getByText(new RegExp(`Loaded ${id}`))).toBeVisible();
 
+    const destSecond = await firstFreeDestinationValue(page);
     await page.getByLabel("Pallet number").fill(id);
     await page.getByLabel("Barcode").fill(`BAR-other-${id}`);
     await page.getByLabel("Product name").fill("Item");
     await page.getByLabel("Quantity").fill("1");
-    await page.getByLabel("Destination").selectOption({ index: 2 });
+    await page.getByLabel("Destination").selectOption(destSecond);
     await page.getByRole("button", { name: "Load pallet" }).click();
     await expect(page.getByText(/Pallet number already exists/i)).toBeVisible();
   });
@@ -45,9 +55,8 @@ test.describe("Pallet operations", () => {
     await page.getByLabel("Barcode").fill(`BAR-${id}`);
     await page.getByLabel("Product name").fill("Crates");
     await page.getByLabel("Quantity").fill("4");
-    const destValue = await page.locator('select[name="destination_location"] option').nth(1).getAttribute("value");
-    expect(destValue).toBeTruthy();
-    await page.getByLabel("Destination").selectOption(destValue!);
+    const destValue = await firstFreeDestinationValue(page);
+    await page.getByLabel("Destination").selectOption(destValue);
     await page.getByRole("button", { name: "Load pallet" }).click();
     await expect(page.getByText(new RegExp(`Loaded ${id}`))).toBeVisible();
 
@@ -86,8 +95,8 @@ test.describe("Pallet operations", () => {
     await page.getByLabel("Barcode").fill(`BAR-${id}-a`);
     await page.getByLabel("Product name").fill("A");
     await page.getByLabel("Quantity").fill("1");
-    const dest = await page.locator('select[name="destination_location"] option').nth(1).getAttribute("value");
-    await page.getByLabel("Destination").selectOption(dest!);
+    const dest = await firstFreeDestinationValue(page);
+    await page.getByLabel("Destination").selectOption(dest);
     await page.getByRole("button", { name: "Load pallet" }).click();
     await expect(page.getByText(/Loaded/)).toBeVisible();
     await expect(page.locator(`select option[value="${dest}"]`)).toHaveCount(0);
