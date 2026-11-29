@@ -121,5 +121,4 @@ After UI deploy, set API `CORS_ALLOWED_ORIGINS` and trusted CSRF origins to the 
 
 - Synthetic `OccupancySnapshot` history (see DESIGN.md).
 - Cross-origin hosting needs `COOKIE_SAMESITE=None`, `Secure` cookies, correct CORS, and CSRF token in the CSRF endpoint JSON response.
-- If E2E still cannot find a free slot, inspect non-test pallets occupying storage (manual data is not auto-unloaded).
-- Hosted demo uptime depends on Railway/Cloudflare free-tier limits (state in submission form).
+- Some edge cases and extended scenarios may require further testing beyond the current verified test coverage.
