@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { fetchPallet, unloadPallet } from "../services/warehouse";
 import { Pallet, WarehouseLocation } from "../types";
+import { messageFromApiError } from "../utils/apiErrors";
 
 interface Props {
   location: WarehouseLocation | null;
@@ -41,9 +42,7 @@ export function LocationDrawer({ location, onClose, onUpdated }: Props) {
       onUpdated();
       onClose();
     } catch (e: unknown) {
-      const msg =
-        axiosErrorMessage(e) ?? "Unload failed";
-      setError(msg);
+      setError(messageFromApiError(e, "Unload failed"));
     }
   };
 
@@ -139,12 +138,4 @@ function Row({ label, value }: { label: string; value: string }) {
       <dd className="font-medium text-slate-900">{value}</dd>
     </div>
   );
-}
-
-function axiosErrorMessage(e: unknown): string | null {
-  if (typeof e === "object" && e !== null && "response" in e) {
-    const resp = (e as { response?: { data?: { error?: string } } }).response;
-    return resp?.data?.error ?? null;
-  }
-  return null;
 }
