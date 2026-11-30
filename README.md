@@ -6,7 +6,7 @@ Repository (planned public name): **warehouse-management-ui**
 
 Documentation: [DESIGN.md](./DESIGN.md) · [AI_USAGE.md](./AI_USAGE.md)
 
-Related API: **warehouse-management-api**
+Related API: [warehouse-management-api](https://github.com/sumitth456/warehouse-management-api#readme)
 
 | Item | URL |
 |------|-----|
@@ -43,6 +43,14 @@ cp .env.example .env
 
 Edit `.env`: set all six `EVAL_*` variables to the **same values** in both UI and API `.env` files, then run `seed_demo` on the API so SQLite demo users match.
 
+**Demo account usernames** (passwords come from your local `EVAL_*` values only — never commit real passwords):
+
+| Role | Username |
+|------|----------|
+| Admin | `demo_admin` |
+| Auditor | `demo_auditor` |
+| Technician | `demo_technician` |
+
 Recommended local ports (single UI instance):
 
 | Service | URL |
@@ -69,7 +77,7 @@ See API `README.md` — `migrate`, `seed_demo`, `runserver 127.0.0.1:8000 --nore
 ## API URL configuration
 
 - Browser code uses **`VITE_API_BASE_URL`**.
-- Vite also maps **`API_BASE_URL`** at dev/build time for evaluators who only set that variable.
+- Vite also maps **`API_BASE_URL`** and **`REACT_APP_API_BASE_URL`** at dev/build time for evaluator-supplied values.
 
 ## Environment variables
 
@@ -93,14 +101,14 @@ Prerequisites:
 npm test
 ```
 
-Verified on 2026-11-29 (local, after test fixes): **13 passed**, **0 failed**, **0 skipped**, exit code **0**, ~11s. Full JSON report: `playwright-report/results.json` (respects `PLAYWRIGHT_JSON_OUTPUT_FILE`).
+Verified on 2026-11-30 (local): **17 passed**, **0 failed**, **0 skipped**, exit code **0**, ~21s. Full JSON report: `playwright-report/results.json` (respects `PLAYWRIGHT_JSON_OUTPUT_FILE`).
 
 Load/unload E2E tests unload prior pallets matching `load-`, `dup-`, `unload-`, `occ-`, and `PLT-` prefixes before each test so a full warehouse from older runs does not block new loads.
 
 - Chromium: project-local via `PLAYWRIGHT_BROWSERS_PATH=0`
 - Does **not** start a competing web server (`webServer` unset)
 
-**Test coverage gaps (not in suite):** invalid login, logout, shuttle page, mobile viewport, dedicated cross-session E2E, full backend permission matrix for every role.
+**Test coverage gaps (not in suite):** logout, full backend permission matrix for every role, dedicated multi-browser stress scenarios beyond map refresh timing.
 
 ## Production build
 
